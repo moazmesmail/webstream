@@ -33,13 +33,18 @@
         pc.createOffer().then(function(offer) {
             return pc.setLocalDescription(offer);
         }).then(function() {
-            // Wait for ICE gathering to complete before sending offer
+            // Wait for ICE gathering to complete, or timeout after 1.5 seconds
             return new Promise(function(resolve) {
                 if (pc.iceGatheringState === 'complete') {
                     resolve();
                 } else {
+                    const timeout = setTimeout(() => {
+                        pc.removeEventListener('icegatheringstatechange', checkState);
+                        resolve();
+                    }, 1500);
                     function checkState() {
                         if (pc.iceGatheringState === 'complete') {
+                            clearTimeout(timeout);
                             pc.removeEventListener('icegatheringstatechange', checkState);
                             resolve();
                         }
